@@ -224,14 +224,16 @@ let buildMsi (pulumiVersion: string) (msiVersion: string) (arch: Architecture) (
             Wix.majorUpgrade [ Wix.attr "DowngradeErrorMessage" "Can't downgrade." ]
 
             Wix.directory "TARGETDIR" "SourceDir" [
-                Wix.directoryId "ProgramFilesFolder" [
+                // Both packages (x64 and arm64) are 64-bit, so they install into the 64-bit
+                // Program Files rather than Program Files (x86). Components in a 64-bit
+                // directory have to be 64-bit as well (ICE80).
+                Wix.directoryId "ProgramFiles64Folder" [
                     Wix.directory "PULUMIDIR" "Pulumi" []
                 ]
 
                 // Show the real Pulumi version in Add/Remove Programs rather than the
                 // synthetic MSI product version. This has to be a 64-bit component to write
-                // into the product's own registration, which rules out PULUMIDIR: that lives
-                // under the 32-bit ProgramFilesFolder, and ICE80 rejects the combination.
+                // into the product's own registration.
                 Wix.component64 "SetArpDisplayVersion" [
                     Wix.arpDisplayVersion pulumiVersion
                 ]
@@ -239,11 +241,11 @@ let buildMsi (pulumiVersion: string) (msiVersion: string) (arch: Architecture) (
 
             Wix.directoryRef "PULUMIDIR" [
                 for file in filesFromUnzippedArchive do
-                    Wix.component' (componentId file) [
+                    Wix.component64 (componentId file) [
                         Wix.file (fileId file) file
                     ]
 
-                Wix.component' "SetEnvironment" [
+                Wix.component64 "SetEnvironment" [
                     // Required dummy <CreateFolder /> element
                     Wix.createFolder()
                     // Add install folder to PATH

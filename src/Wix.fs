@@ -111,17 +111,9 @@ let majorUpgrade (elements: obj seq) =
             yield element |> box
     })
 
-let component' (id: string) (elements: obj seq) = 
-    XElement.create(ns + "Component", seq {
-        yield XAttribute.create("Id", id) |> box
-        yield XAttribute.create("Guid", Guid.NewGuid().ToString()) |> box
-        for element in elements do
-            yield element |> box
-    })
-
-// The package is 64-bit (x64 or arm64), so Windows Installer registers the product in the 64-bit
-// registry view. A component writing into that registration has to be 64-bit too, otherwise its
-// values land under WOW6432Node instead and the product's own values are left untouched.
+// The package is 64-bit (x64 or arm64), so its components are 64-bit: they install into the 64-bit
+// Program Files and write the 64-bit registry view, where Windows Installer registers the product.
+// A 32-bit component writing into that registration would land under WOW6432Node instead.
 let component64 (id: string) (elements: obj seq) =
     XElement.create(ns + "Component", seq {
         yield XAttribute.create("Id", id) |> box
